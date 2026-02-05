@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XSS - VULN-LAB</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="../css/style.css" rel="stylesheet">
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/"><i class="bi bi-shield-exclamation"></i> VULN-LAB</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/">首頁</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-header">
+        <div class="container">
+            <h1><i class="bi bi-code-slash text-warning"></i> Cross-Site Scripting (XSS)</h1>
+            <p class="text-white-50 mb-0">注入惡意 JavaScript 來執行跨站腳本攻擊</p>
+        </div>
+    </div>
+
+    <main class="container mb-5">
+        <div class="row">
+            <div class="col-lg-5">
+                <div class="vuln-form">
+                    <h4 class="mb-4">新增留言</h4>
+                    <form id="commentForm">
+                        <div class="mb-3">
+                            <label class="form-label">用戶名</label>
+                            <input type="text" class="form-control" id="username" placeholder="輸入用戶名" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">留言內容</label>
+                            <textarea class="form-control" id="content" rows="4" placeholder="輸入留言內容"
+                                required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-warning w-100">發表留言</button>
+                    </form>
+                </div>
+
+                <div class="hint-box mt-4">
+                    <h6><i class="bi bi-lightbulb"></i> XSS Payload 範例</h6>
+                    <ul class="small mb-0">
+                        <li><code>&lt;script&gt;alert('XSS')&lt;/script&gt;</code></li>
+                        <li><code>&lt;img src=x onerror="alert('XSS')"&gt;</code></li>
+                        <li><code>&lt;svg onload="alert(document.cookie)"&gt;</code></li>
+                        <li><code>&lt;body onload="alert('XSS')"&gt;</code></li>
+                        <li><code>&lt;a href="javascript:alert('XSS')"&gt;Click me&lt;/a&gt;</code></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="vuln-form">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h4 class="mb-0">留言板</h4>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="loadComments()">
+                            <i class="bi bi-arrow-clockwise"></i> 重新載入
+                        </button>
+                    </div>
+                    <div id="commentList">
+                        <p class="text-muted">載入中...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        async function loadComments() {
+            const list = document.getElementById('commentList');
+            try {
+                const res = await fetch('/api/comments');
+                const data = await res.json();
+
+                if (data.success && data.comments.length > 0) {
+                    list.innerHTML = data.comments.map(c => `
+                        <div class="comment-item">
+                            <div class="d-flex justify-content-between">
+                                <span class="username">${c.username}</span>
+                                <span class="timestamp">${new Date(c.created_at).toLocaleString()}</span>
+                            </div>
+                            <div class="mt-2">${c.content}</div>
+                        </div>
+                    `).join('');
+                } else {
+                    list.innerHTML = '<p class="text-muted">暫無留言</p>';
+                }
+            } catch (err) {
+                list.innerHTML = '<p class="text-danger">載入失敗: ' + err.message + '</p>';
+            }
+        }
+
+        document.getElementById('commentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            try {
+                const res = await fetch('/api/comments', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: document.getElementById('username').value,
+                        content: document.getElementById('content').value
+                    })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    document.getElementById('content').value = '';
+                    loadComments();
+                } else {
+                    alert('發表失敗: ' + data.message);
+                }
+            } catch (err) {
+                alert('Error: ' + err.message);
+            }
+        });
+
+        // 頁面載入時取得留言
+        loadComments();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

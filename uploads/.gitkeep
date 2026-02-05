@@ -1,0 +1,4 @@
+# This directory is used for uploaded files
+# Do not commit uploaded files to git
+*
+!.gitkeep

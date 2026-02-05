@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VULN-LAB - 漏洞學習平台</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-shield-exclamation"></i> VULN-LAB
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link active" href="/">首頁</a></li>
+                    <li class="nav-item"><a class="nav-link" href="pages/sqli.html">SQL Injection</a></li>
+                    <li class="nav-item"><a class="nav-link" href="pages/xss.html">XSS</a></li>
+                    <li class="nav-item"><a class="nav-link" href="pages/cmdi.html">Command Injection</a></li>
+                    <li class="nav-item"><a class="nav-link" href="pages/idor.html">IDOR</a></li>
+                    <li class="nav-item"><a class="nav-link" href="pages/upload.html">File Upload</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <header class="hero-section">
+        <div class="container text-center">
+            <h1 class="display-4 text-white mb-4">
+                <i class="bi bi-bug-fill text-danger"></i> VULN-LAB
+            </h1>
+            <p class="lead text-white-50">Web 安全漏洞學習與練習平台</p>
+            <div class="alert alert-danger d-inline-block mt-4">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <strong>警告：</strong>此平台僅供教育目的，請勿用於非法活動！
+            </div>
+        </div>
+    </header>
+
+    <main class="container my-5">
+        <div class="row g-4">
+            <!-- SQL Injection -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card vuln-card h-100">
+                    <div class="card-header bg-danger text-white">
+                        <i class="bi bi-database-exclamation"></i> SQL Injection
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">注入惡意 SQL 語句來繞過身份驗證或竊取資料庫資料。</p>
+                        <ul class="small">
+                            <li>登入繞過</li>
+                            <li>資料提取</li>
+                            <li>Union-based / Blind SQLi</li>
+                        </ul>
+                    </div>
+                    <div class="card-footer">
+                        <a href="pages/sqli.html" class="btn btn-outline-danger w-100">開始練習</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- XSS -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card vuln-card h-100">
+                    <div class="card-header bg-warning text-dark">
+                        <i class="bi bi-code-slash"></i> Cross-Site Scripting (XSS)
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">注入惡意 JavaScript 來竊取 Cookie 或執行任意操作。</p>
+                        <ul class="small">
+                            <li>Stored XSS</li>
+                            <li>Reflected XSS</li>
+                            <li>DOM-based XSS</li>
+                        </ul>
+                    </div>
+                    <div class="card-footer">
+                        <a href="pages/xss.html" class="btn btn-outline-warning w-100">開始練習</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Command Injection -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card vuln-card h-100">
+                    <div class="card-header bg-dark text-white">
+                        <i class="bi bi-terminal"></i> Command Injection
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">注入系統命令來執行任意操作，取得伺服器控制權。</p>
+                        <ul class="small">
+                            <li>指令串接 (; | &&)</li>
+                            <li>命令替換 ($(), ``)</li>
+                            <li>反彈 Shell</li>
+                        </ul>
+                    </div>
+                    <div class="card-footer">
+                        <a href="pages/cmdi.html" class="btn btn-outline-dark w-100">開始練習</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- IDOR -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card vuln-card h-100">
+                    <div class="card-header bg-info text-white">
+                        <i class="bi bi-person-badge"></i> IDOR
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">利用不安全的直接物件參考存取未授權的資源。</p>
+                        <ul class="small">
+                            <li>水平越權</li>
+                            <li>垂直越權</li>
+                            <li>ID 遍歷攻擊</li>
+                        </ul>
+                    </div>
+                    <div class="card-footer">
+                        <a href="pages/idor.html" class="btn btn-outline-info w-100">開始練習</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- File Upload -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card vuln-card h-100">
+                    <div class="card-header bg-success text-white">
+                        <i class="bi bi-cloud-arrow-up"></i> File Upload
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">上傳惡意檔案來取得 Web Shell 或執行程式碼。</p>
+                        <ul class="small">
+                            <li>Web Shell 上傳</li>
+                            <li>副檔名繞過</li>
+                            <li>MIME 類型繞過</li>
+                        </ul>
+                    </div>
+                    <div class="card-footer">
+                        <a href="pages/upload.html" class="btn btn-outline-success w-100">開始練習</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- API Endpoints -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card vuln-card h-100">
+                    <div class="card-header bg-secondary text-white">
+                        <i class="bi bi-hdd-network"></i> API 端點
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">後端 API 端點列表：</p>
+                        <ul class="small font-monospace">
+                            <li>POST /api/auth/login</li>
+                            <li>GET /api/comments</li>
+                            <li>POST /api/tools/ping</li>
+                            <li>GET /api/users/:id</li>
+                            <li>POST /api/upload</li>
+                        </ul>
+                    </div>
+                    <div class="card-footer">
+                        <a href="/api/health" target="_blank" class="btn btn-outline-secondary w-100">檢查 API 狀態</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-dark text-white-50 py-4 mt-5">
+        <div class="container text-center">
+            <p class="mb-0">VULN-LAB © 2024 - 僅供教育與學習用途</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

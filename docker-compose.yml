@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  nginx:
+    build: ./nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+      - ./uploads:/usr/share/nginx/html/uploads
+    depends_on:
+      - backend
+    networks:
+      - vuln-network
+
+  backend:
+    build: ./backend
+    environment:
+      - DB_HOST=mysql
+      - DB_USER=vulnlab
+      - DB_PASSWORD=vulnlab123
+      - DB_NAME=vulnlab
+      - NODE_ENV=development
+    volumes:
+      - ./uploads:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - vuln-network
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      - MYSQL_ROOT_PASSWORD=rootpassword
+      - MYSQL_DATABASE=vulnlab
+      - MYSQL_USER=vulnlab
+      - MYSQL_PASSWORD=vulnlab123
+    volumes:
+      - ./backend/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - vuln-network
+
+networks:
+  vuln-network:
+    driver: bridge
+
+volumes:
+  mysql_data:

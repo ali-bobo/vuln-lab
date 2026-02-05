@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Upload - VULN-LAB</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="../css/style.css" rel="stylesheet">
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/"><i class="bi bi-shield-exclamation"></i> VULN-LAB</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/">首頁</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-header">
+        <div class="container">
+            <h1><i class="bi bi-cloud-arrow-up text-success"></i> Unrestricted File Upload</h1>
+            <p class="text-white-50 mb-0">上傳任意檔案來執行惡意程式碼</p>
+        </div>
+    </div>
+
+    <main class="container mb-5">
+        <div class="row">
+            <div class="col-lg-5">
+                <div class="vuln-form">
+                    <h4 class="mb-4">檔案上傳</h4>
+                    <form id="uploadForm">
+                        <div class="mb-3">
+                            <label class="form-label">選擇檔案</label>
+                            <input type="file" class="form-control" id="fileInput" required>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="bi bi-upload"></i> 上傳檔案
+                        </button>
+                    </form>
+
+                    <div id="uploadResult" class="result-box mt-4" style="display: none;"></div>
+                </div>
+
+                <div class="hint-box mt-4">
+                    <h6><i class="bi bi-lightbulb"></i> 檔案上傳攻擊</h6>
+                    <p class="small">此上傳功能沒有任何驗證，你可以嘗試：</p>
+                    <ul class="small mb-0">
+                        <li>上傳 HTML 檔案包含 XSS payload</li>
+                        <li>上傳 PHP/JSP Web Shell</li>
+                        <li>上傳 .htaccess 覆蓋配置</li>
+                        <li>上傳超大檔案造成 DoS</li>
+                    </ul>
+                    <hr>
+                    <p class="small mb-1"><strong>範例 HTML Shell:</strong></p>
+                    <code>&lt;script&gt;alert(document.cookie)&lt;/script&gt;</code>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="vuln-form">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h4 class="mb-0">已上傳的檔案</h4>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="loadFiles()">
+                            <i class="bi bi-arrow-clockwise"></i> 重新載入
+                        </button>
+                    </div>
+                    <div id="fileList">
+                        <p class="text-muted">載入中...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function getFileIcon(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            const icons = {
+                'html': 'bi-filetype-html text-warning',
+                'htm': 'bi-filetype-html text-warning',
+                'php': 'bi-filetype-php text-purple',
+                'js': 'bi-filetype-js text-warning',
+                'jpg': 'bi-file-image text-success',
+                'jpeg': 'bi-file-image text-success',
+                'png': 'bi-file-image text-success',
+                'gif': 'bi-file-image text-success',
+                'pdf': 'bi-file-pdf text-danger',
+                'txt': 'bi-file-text text-secondary',
+                'zip': 'bi-file-zip text-info'
+            };
+            return icons[ext] || 'bi-file-earmark text-secondary';
+        }
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / 1048576).toFixed(1) + ' MB';
+        }
+
+        async function loadFiles() {
+            const list = document.getElementById('fileList');
+
+            try {
+                const res = await fetch('/api/upload/list');
+                const data = await res.json();
+
+                if (data.success && data.files.length > 0) {
+                    list.innerHTML = data.files.map(f => `
+                        <div class="file-item">
+                            <i class="bi ${getFileIcon(f.filename)}"></i>
+                            <div class="flex-grow-1">
+                                <div><strong>${f.filename}</strong></div>
+                                <small class="text-muted">${formatSize(f.size)} • ${new Date(f.uploaded).toLocaleString()}</small>
+                            </div>
+                            <a href="${f.url}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> 檢視
+                            </a>
+                        </div>
+                    `).join('');
+                } else {
+                    list.innerHTML = '<p class="text-muted">目前沒有檔案</p>';
+                }
+            } catch (err) {
+                list.innerHTML = '<p class="text-danger">載入失敗: ' + err.message + '</p>';
+            }
+        }
+
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const result = document.getElementById('uploadResult');
+            const fileInput = document.getElementById('fileInput');
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const res = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+
+                result.style.display = 'block';
+                result.className = 'result-box ' + (data.success ? 'success' : 'error');
+
+                if (data.success) {
+                    result.innerHTML = `
+                        <strong>上傳成功!</strong><br>
+                        檔名: ${data.file.filename}<br>
+                        大小: ${formatSize(data.file.size)}<br>
+                        類型: ${data.file.mimetype}<br>
+                        <a href="${data.file.url}" target="_blank" class="btn btn-sm btn-success mt-2">開啟檔案</a>
+                    `;
+                    loadFiles();
+                    fileInput.value = '';
+                } else {
+                    result.textContent = data.message;
+                }
+            } catch (err) {
+                result.style.display = 'block';
+                result.className = 'result-box error';
+                result.textContent = 'Error: ' + err.message;
+            }
+        });
+
+        // 頁面載入時取得檔案列表
+        loadFiles();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

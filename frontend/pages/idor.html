@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IDOR - VULN-LAB</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="../css/style.css" rel="stylesheet">
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/"><i class="bi bi-shield-exclamation"></i> VULN-LAB</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/">首頁</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-header">
+        <div class="container">
+            <h1><i class="bi bi-person-badge text-info"></i> IDOR (Insecure Direct Object Reference)</h1>
+            <p class="text-white-50 mb-0">透過修改 ID 參數存取未授權的資源</p>
+        </div>
+    </div>
+
+    <main class="container mb-5">
+        <div class="row">
+            <div class="col-lg-4">
+                <div class="vuln-form">
+                    <h4 class="mb-4">查詢用戶資料</h4>
+                    <form id="userForm">
+                        <div class="mb-3">
+                            <label class="form-label">用戶 ID</label>
+                            <input type="number" class="form-control" id="userId" value="1" min="1">
+                        </div>
+                        <button type="submit" class="btn btn-info w-100">查詢</button>
+                    </form>
+
+                    <hr>
+
+                    <button class="btn btn-outline-info w-100" onclick="listAllUsers()">
+                        <i class="bi bi-people"></i> 列出所有用戶
+                    </button>
+                </div>
+
+                <div class="hint-box mt-4">
+                    <h6><i class="bi bi-lightbulb"></i> IDOR 攻擊思路</h6>
+                    <ol class="small mb-0">
+                        <li>觀察 URL 中的 ID 參數</li>
+                        <li>嘗試修改 ID 值 (1, 2, 3...)</li>
+                        <li>注意返回的敏感資料</li>
+                        <li>使用 Burp Intruder 自動遍歷</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div id="userCard" class="user-card" style="display: none;">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-info text-white rounded-circle d-flex align-items-center justify-content-center"
+                            style="width: 60px; height: 60px; font-size: 1.5rem;">
+                            <i class="bi bi-person-fill"></i>
+                        </div>
+                        <div class="ms-3">
+                            <h4 class="mb-0" id="displayUsername">-</h4>
+                            <span class="badge bg-secondary" id="displayRole">-</span>
+                        </div>
+                    </div>
+
+                    <table class="table table-borderless">
+                        <tr>
+                            <th width="120">ID:</th>
+                            <td id="displayId">-</td>
+                        </tr>
+                        <tr>
+                            <th>Email:</th>
+                            <td id="displayEmail">-</td>
+                        </tr>
+                        <tr>
+                            <th>建立時間:</th>
+                            <td id="displayCreated">-</td>
+                        </tr>
+                    </table>
+
+                    <div class="secret-note">
+                        <h6><i class="bi bi-lock-fill text-warning"></i> 私密筆記 (敏感資料!)</h6>
+                        <p class="mb-0" id="displaySecret">-</p>
+                    </div>
+                </div>
+
+                <div id="userList" class="vuln-form mt-4" style="display: none;">
+                    <h4 class="mb-3">所有用戶列表</h4>
+                    <table class="table table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>用戶名</th>
+                                <th>Email</th>
+                                <th>角色</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="userListBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.getElementById('userForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await fetchUser(document.getElementById('userId').value);
+        });
+
+        async function fetchUser(id) {
+            const card = document.getElementById('userCard');
+
+            try {
+                const res = await fetch(`/api/users/${id}`);
+                const data = await res.json();
+
+                if (data.success) {
+                    card.style.display = 'block';
+                    document.getElementById('displayId').textContent = data.user.id;
+                    document.getElementById('displayUsername').textContent = data.user.username;
+                    document.getElementById('displayEmail').textContent = data.user.email;
+                    document.getElementById('displayRole').textContent = data.user.role;
+                    document.getElementById('displayCreated').textContent = new Date(data.user.created_at).toLocaleString();
+                    document.getElementById('displaySecret').textContent = data.user.secret_note || '(無)';
+                } else {
+                    card.style.display = 'none';
+                    alert(data.message);
+                }
+            } catch (err) {
+                alert('Error: ' + err.message);
+            }
+        }
+
+        async function listAllUsers() {
+            const list = document.getElementById('userList');
+            const tbody = document.getElementById('userListBody');
+
+            try {
+                const res = await fetch('/api/users');
+                const data = await res.json();
+
+                if (data.success) {
+                    list.style.display = 'block';
+                    tbody.innerHTML = data.users.map(u => `
+                        <tr>
+                            <td>${u.id}</td>
+                            <td>${u.username}</td>
+                            <td>${u.email}</td>
+                            <td><span class="badge ${u.role === 'admin' ? 'bg-danger' : 'bg-secondary'}">${u.role}</span></td>
+                            <td><button class="btn btn-sm btn-outline-info" onclick="fetchUser(${u.id})">查看詳情</button></td>
+                        </tr>
+                    `).join('');
+                }
+            } catch (err) {
+                alert('Error: ' + err.message);
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
